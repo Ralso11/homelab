@@ -1,0 +1,35 @@
+---
+- name: Deploy Homelab Stack
+  hosts: homelab
+  become: true
+
+  tasks:
+    - name: Install required packages
+      apt:
+        name:
+          - docker.io
+          - curl
+          - git
+        state: present
+        update_cache: yes
+
+    - name: Enable and start Docker
+      systemd:
+        name: docker
+        enabled: yes
+        state: started
+
+    - name: Create Portainer volume
+      command: docker volume create portainer_data
+      ignore_errors: yes
+
+    - name: Start Portainer
+      command: >
+        docker run -d
+        -p 9000:9000 -p 9443:9443
+        --name portainer
+        --restart=always
+        -v /var/run/docker.sock:/var/run/docker.sock
+        -v portainer_data:/data
+        portainer/portainer-ce:latest
+      ignore_errors: yes
