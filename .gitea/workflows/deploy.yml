@@ -12,9 +12,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Show deployment info
+      - name: Show what would be deployed
         run: |
-          echo "Deploying homelab..."
-          echo "Commit: ${{ github.sha }}"
-          echo "Branch: ${{ github.ref }}"
-          echo "Deploy successful!"
+          echo "Files that would be deployed:"
+          ls kubernetes/
+          echo "Deployment manifest:"
+          cat kubernetes/nginx-deployment.yml
+          echo "Pipeline complete!"
