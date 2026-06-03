@@ -1,0 +1,13 @@
+version: '3'
+services:
+  gitea:
+    image: gitea/gitea:latest
+    restart: always
+    ports:
+      - "3000:3000"
+      - "222:22"
+    volumes:
+      - gitea_data:/data
+
+volumes:
+  gitea_data:
