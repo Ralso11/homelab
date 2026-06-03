@@ -23,6 +23,11 @@
       command: docker volume create portainer_data
       ignore_errors: yes
 
+    - name: Check if Portainer exists
+      command: docker inspect portainer
+      register: portainer_check
+      ignore_errors: yes
+
     - name: Start Portainer
       command: >
         docker run -d
@@ -32,4 +37,4 @@
         -v /var/run/docker.sock:/var/run/docker.sock
         -v portainer_data:/data
         portainer/portainer-ce:latest
-      ignore_errors: yes
+      when: portainer_check.rc != 0
