@@ -1,0 +1,7 @@
+.cache/
+terraform/.terraform/
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/*.tfstate.*
+terraform/EOF
+terraform/eof
