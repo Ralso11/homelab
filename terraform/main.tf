@@ -8,8 +8,8 @@ terraform {
 }
 
 provider "proxmox" {
-  endpoint  = "https://10.43.115.60:8006/"
-  username  = "root@pam"
-  password  = "Qwerty11!!"
-  insecure  = true
+  endpoint = var.proxmox_endpoint
+  username = var.proxmox_username
+  password = var.proxmox_password
+  insecure = true
 }

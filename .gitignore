@@ -5,3 +5,9 @@ terraform/terraform.tfstate.backup
 terraform/*.tfstate.*
 terraform/EOF
 terraform/eof
+
+# Secrets and generated files
+.runner
+*.tfvars
+*.backup
+terraform/.terraform.lock.hcl.bak
