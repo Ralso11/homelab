@@ -96,6 +96,10 @@ tailscale/     network configuration notes
 .gitea/        CI workflow
 ```
 
+## Documentation
+Step-by-step guides are in [docs/](docs/README.md): Docker stacks, Ansible, Kubernetes,
+Terraform and CI/CD, and a [rebuild plan](docs/rebuild-plan.md) with a credentials checklist.
+
 ## Security notes
 - Secrets are kept in a password manager (KeePassXC) and passed in at run time.
 - `.gitignore` excludes Terraform state, `*.tfvars`, runner registration files and backups.
@@ -104,9 +108,9 @@ tailscale/     network configuration notes
 
 ## Roadmap
 - [ ] Rebuild on new hardware, fully from code, with new credentials.
-- [ ] Document Kubernetes, Helm and Ingress.
-- [ ] Document Terraform, CI/CD and ArgoCD end to end.
-- [ ] Document the Tailscale setup step by step.
+- [x] Document the Docker stacks, Ansible, Kubernetes manifests and Terraform/CI (see docs/).
+- [ ] Capture ArgoCD, Helm and Ingress details during the rebuild.
+- [ ] Write the Tailscale setup up step by step.
 - [ ] Add backups and a restore test.
 
 ## Tools and technologies
