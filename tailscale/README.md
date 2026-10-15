@@ -1,28 +1,31 @@
-# Tailscale Configuration
+﻿# Tailscale Configuration
 
 ## Overview
-Secure remote access to the entire homelab using Tailscale mesh VPN.
+Secure remote access to the whole homelab with the Tailscale mesh VPN (WireGuard based).
+No port forwarding is needed on the router.
 
-## Network Nodes
-| Machine | Local IP | Tailscale IP | Role |
-|---------|----------|--------------|------|
-| Proxmox host | 10.43.115.60 | 100.88.12.80 | Hypervisor - emergency access |
-| razvan (Debian VM) | 10.43.115.56 | 100.65.79.112 | Docker host + subnet router |
-| k3s-master | 10.43.115.58 | 100.123.200.3 | Kubernetes control plane |
-| k3s-worker | 10.43.115.62 | 100.112.93.43 | Kubernetes worker |
-| Windows PC (work) | - | 100.112.119.80 | Admin machine |
+## Network nodes
+| Machine | Role |
+|---------|------|
+| Proxmox host | Hypervisor, emergency access |
+| Docker host (Debian VM) | Docker services and **subnet router** |
+| k3s-master | Kubernetes control plane |
+| k3s-worker | Kubernetes worker |
+| Admin workstation | Client used to reach everything |
 
-## Subnet Router
-- Advertised subnet: 10.43.115.0/24
-- Router: razvan (10.43.115.56)
-- Approved in Tailscale admin panel
-- IP forwarding enabled permanently in /etc/sysctl.conf
+Real LAN and Tailscale addresses are intentionally not listed in this public repository.
+
+## Subnet router
+- The Docker host advertises the home LAN subnet to the tailnet.
+- The route is approved in the Tailscale admin console.
+- IP forwarding is enabled permanently in `/etc/sysctl.conf`.
 
 ## Access
-- All homelab services accessible via 10.43.115.x IPs from anywhere via Tailscale
-- Proxmox web UI: https://10.43.115.60:8006
-- No port forwarding required on router
+- With Tailscale connected, services on the LAN are reachable from anywhere using their normal local addresses.
+- The Proxmox web UI is reachable the same way (port 8006).
 
 ## Commands
-tailscale status          # show all connected nodes
-tailscale up --advertise-routes=10.43.115.0/24 --accept-routes
+```
+tailscale status
+tailscale up --advertise-routes=<LAN-subnet>/24 --accept-routes
+```

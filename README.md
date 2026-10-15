@@ -1,76 +1,114 @@
-# Homelab Infrastructure
+# Homelab
 
-Personal homelab running on Proxmox VE with Docker, Kubernetes, Ansible, Terraform, ArgoCD, Tailscale, and automated monitoring.
+A self-hosted DevOps learning environment on a single Proxmox server: virtual machines, Docker services,
+a small Kubernetes (k3s) cluster, GitOps with ArgoCD, infrastructure as code with Terraform and Ansible,
+secure remote access with Tailscale, and automated monitoring with Telegram alerts.
+
+Everything here is documented so it can be rebuilt. Real IP addresses and credentials are intentionally
+not part of this public repository.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    ADM["Admin laptop<br/>(anywhere)"] -->|"Tailscale mesh VPN"| SR
+    subgraph HW["Proxmox VE host (Dell Precision T1700)"]
+        subgraph DOCKER["VM: Docker host"]
+            SR["Tailscale subnet router"]
+            DK["Docker Compose stacks<br/>Portainer, Uptime Kuma, Nginx Proxy Manager,<br/>Gitea, Grafana, Prometheus, Homarr, n8n"]
+        end
+        subgraph K3S["VMs: k3s cluster"]
+            KM["k3s-master<br/>control plane, ArgoCD"]
+            KW["k3s-worker"]
+        end
+    end
+    KM --- KW
+    DK -->|"n8n workflows: SSH health checks"| KM
+    DK -->|"alerts"| TG["Telegram bot"]
+    TF["Terraform<br/>(bpg/proxmox provider)"] -->|"creates VMs"| HW
+    AN["Ansible"] -->|"configures hosts"| DOCKER
+    GIT["Git repository"] -->|"GitOps"| KM
+```
 
 ## Hardware
-- CPU: Intel Xeon E3-1241 v3 (4 cores / 8 threads)
-- RAM: 16 GB DDR3
-- GPU: NVIDIA Quadro K2200
-- Storage: 238 GB SSD
-- Proxmox: https://10.43.115.60:8006
+| Component | Details |
+|---|---|
+| CPU | Intel Xeon E3-1241 v3 (4 cores / 8 threads) |
+| RAM | 16 GB DDR3 |
+| GPU | NVIDIA Quadro K2200 |
+| Storage | 238 GB SSD |
+| Hypervisor | Proxmox VE |
 
-## Virtual Machines
-| VM | IP | Tailscale IP | Purpose |
-|----|----|----|---|
-| razvan | 10.43.115.56 | 100.65.79.112 | Docker host + subnet router |
-| k3s-master | 10.43.115.58 | 100.123.200.3 | Kubernetes control plane |
-| k3s-worker | 10.43.115.62 | 100.112.93.43 | Kubernetes worker node |
-| Proxmox host | 10.43.115.60 | 100.88.12.80 | Hypervisor - emergency access |
+## Virtual machines
+| VM | Role |
+|---|---|
+| Docker host (Debian) | Docker services and Tailscale subnet router |
+| k3s-master (Debian) | Kubernetes control plane |
+| k3s-worker (Debian) | Kubernetes worker node |
 
-## Docker Services (10.43.115.56)
-| Service | URL | Purpose |
-|---------|-----|---------|
-| Portainer | https://10.43.115.56:9443 | Docker management UI |
-| Uptime Kuma | http://10.43.115.56:3001 | Service uptime monitoring |
-| Nginx Proxy Manager | http://10.43.115.56:81 | Reverse proxy |
-| Gitea | http://10.43.115.56:3000 | Self-hosted Git server |
-| Grafana | http://10.43.115.56:3030 | Metrics dashboard |
-| Prometheus | http://10.43.115.56:9090 | Metrics database |
-| Node Exporter | http://10.43.115.56:9100 | Hardware metrics |
-| Homarr | http://10.43.115.56:7575 | Service dashboard |
-| n8n | http://10.43.115.56:5678 | Automation + monitoring alerts |
+## Docker services
+| Service | Purpose |
+|---|---|
+| Portainer | Docker management UI |
+| Uptime Kuma | Service uptime monitoring |
+| Nginx Proxy Manager | Reverse proxy |
+| Gitea | Self-hosted Git server (with Gitea Actions) |
+| Grafana | Metrics dashboards |
+| Prometheus | Metrics database |
+| Node Exporter | Host hardware metrics |
+| Homarr | Service dashboard |
+| n8n | Automation and monitoring alerts |
 
-## Kubernetes Services (k3s cluster)
-| Service | URL | Purpose |
-|---------|-----|---------|
-| ArgoCD | https://10.43.115.58:30641 | GitOps controller |
-| Gitea (k8s) | http://10.43.115.58:30300 | Git server on k8s |
-| Vaultwarden | http://10.43.115.58:30400 | Password manager |
-| webapp | http://10.43.115.58:30090 | Test webapp |
+## Kubernetes (k3s)
+| Service | Purpose |
+|---|---|
+| ArgoCD | GitOps controller |
+| Gitea | Git server running on Kubernetes |
+| Vaultwarden | Self-hosted password manager |
+| Test web app | nginx deployment and service for experiments |
 
-## Remote Access
-- Tailscale mesh VPN on all machines
-- Subnet router on razvan advertising 10.43.115.0/24
-- Access all services from anywhere using local IPs via Tailscale
-- No port forwarding required
+## Remote access
+- Tailscale mesh VPN on all machines.
+- The Docker host is a **subnet router** that advertises the home LAN to the tailnet.
+- Services stay reachable from anywhere with their normal local addresses.
+- No ports are forwarded on the router. See [tailscale/](tailscale/README.md).
 
-## Monitoring & Alerting
-- Grafana + Prometheus — visual metrics dashboard
-- Uptime Kuma — service uptime monitoring
-- n8n workflows — automated Telegram alerts for:
-  - CPU/RAM/Disk thresholds
-  - Docker container count
-  - k3s master health
-  - k3s worker health
+## Monitoring and alerting
+- Grafana and Prometheus for metrics, Uptime Kuma for availability.
+- Three n8n workflows send Telegram alerts: system health (CPU, RAM, disk, container count),
+  k3s master health and k3s worker health. See [n8n/workflows/](n8n/workflows/README.md).
 
-## Repository Structure
-- stacks/ - Docker Compose files for all services
-- ansible/ - Ansible playbooks for server automation
-- kubernetes/ - Kubernetes manifests
-- terraform/ - Proxmox VM definitions
-- n8n/ - Monitoring workflow documentation
-- tailscale/ - Network configuration documentation
+## Infrastructure as code
+- **Terraform** (`bpg/proxmox` provider) defines the VMs. Credentials come from environment variables,
+  never from the repository (see `terraform/variables.tf`).
+- **Ansible** installs Docker and deploys the stacks.
+- **Gitea Actions** workflow in `.gitea/workflows/`. It is currently a dry run that lists the manifests
+  that would be deployed; real deployment is done by ArgoCD.
 
-## Tools & Technologies
-- Proxmox VE — hypervisor
-- Docker + Docker Compose — containerization
-- Kubernetes (k3s) — container orchestration
-- Helm — Kubernetes package manager
-- ArgoCD — GitOps continuous deployment
-- Ansible — server configuration automation
-- Terraform — infrastructure as code
-- Tailscale — secure remote access VPN
-- Grafana + Prometheus — metrics and monitoring
-- n8n — workflow automation and alerting
-- Gitea — self-hosted Git server
-- Nginx Proxy Manager — reverse proxy
+## Repository structure
+```
+stacks/        Docker Compose files for each service
+ansible/       inventory and playbooks
+kubernetes/    manifests (nginx demo, Vaultwarden)
+terraform/     Proxmox VM definitions
+n8n/           documentation of the monitoring workflows
+tailscale/     network configuration notes
+.gitea/        CI workflow
+```
+
+## Security notes
+- Secrets are kept in a password manager (KeePassXC) and passed in at run time.
+- `.gitignore` excludes Terraform state, `*.tfvars`, runner registration files and backups.
+- Lesson learned: an earlier version of this repository contained a hard-coded credential. It was removed
+  and the credential has to be treated as compromised, so the server rebuild uses new ones.
+
+## Roadmap
+- [ ] Rebuild on new hardware, fully from code, with new credentials.
+- [ ] Document Kubernetes, Helm and Ingress.
+- [ ] Document Terraform, CI/CD and ArgoCD end to end.
+- [ ] Document the Tailscale setup step by step.
+- [ ] Add backups and a restore test.
+
+## Tools and technologies
+Proxmox VE, Docker and Docker Compose, Kubernetes (k3s), Helm, ArgoCD, Ansible, Terraform, Tailscale,
+Grafana, Prometheus, n8n, Gitea, Nginx Proxy Manager.
